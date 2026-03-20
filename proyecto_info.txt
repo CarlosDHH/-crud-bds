@@ -1,0 +1,1531 @@
+=== 1. Estructura completa de carpetas y archivos ===
+
+Estructura de app:
+Listado de rutas de carpetas
+El n�mero de serie del volumen es 14F8-0027
+C:\USERS\LATITUDE 5320\DOCUMENTS\DEV\PROPIOS\CRUD-BDS\APP
+\---api
+    +---customers
+    |   |   route.js
+    |   |   
+    |   \---[id]
+    |           route.js
+    |           
+    +---employees
+    |   |   route.js
+    |   |   
+    |   \---[id]
+    |           route.js
+    |           
+    +---orders
+    |   |   route.js
+    |   |   
+    |   \---[id]
+    |           route.js
+    |           
+    +---products
+    |   |   route.js
+    |   |   
+    |   \---[id]
+    |           route.js
+    |           
+    +---purchase-orders
+    |   |   route.js
+    |   |   
+    |   \---[id]
+    |           route.js
+    |           
+    \---suppliers
+        |   route.js
+        |   
+        \---[id]
+                route.js
+                
+
+
+Estructura de src:
+Listado de rutas de carpetas
+El n�mero de serie del volumen es 14F8-0027
+C:\USERS\LATITUDE 5320\DOCUMENTS\DEV\PROPIOS\CRUD-BDS\SRC
++---config
+|       database.config.js
+|       
++---controllers
+|       customers.controller.js
+|       employees.controller.js
+|       orders.controller.js
+|       products.controller.js
+|       purchaseOrders.controller.js
+|       suppliers.controller.js
+|       
++---database
+|       firebase.connection.js
+|       mongodb.connection.js
+|       mysql.connection.js
+|       supabase.connection.js
+|       
++---middleware
+|       databaseSelector.js
+|       
++---repositories
+|   |   repository.factory.js
+|   |   
+|   +---firebase
+|   |       customers.repository.js
+|   |       
+|   +---interfaces
+|   |       customers.repository.interface.js
+|   |       employees.repository.interface.js
+|   |       orders.repository.interface.js
+|   |       
+|   +---mongodb
+|   |       customers.repository.js
+|   |       
+|   +---mysql
+|   |       customers.repository.js
+|   |       employees.repository.js
+|   |       orders.repository.js
+|   |       products.repository.js
+|   |       purchaseOrders.repository.js
+|   |       suppliers.repository.js
+|   |       
+|   \---supabase
+|           customers.repository.js
+|           
++---services
+|       customers.service.js
+|       employees.service.js
+|       orders.service.js
+|       products.service.js
+|       purchaseOrders.service.js
+|       suppliers.service.js
+|       
+\---utils
+        response.js
+        
+
+
+=== 2. src/repositories/repository.factory.js ===
+
+import MysqlCustomersRepository from './mysql/customers.repository';
+import MysqlEmployeesRepository from './mysql/employees.repository';
+import MysqlOrdersRepository from './mysql/orders.repository';
+import MysqlProductsRepository from './mysql/products.repository';
+import MysqlSuppliersRepository from './mysql/suppliers.repository';
+import MysqlPurchaseOrdersRepository from './mysql/purchaseOrders.repository';
+import MongodbCustomersRepository from './mongodb/customers.repository';
+import FirebaseCustomersRepository from './firebase/customers.repository';
+import SupabaseCustomersRepository from './supabase/customers.repository';
+
+// Repositories for other entities should be imported here...
+
+export class RepositoryFactory {
+  static getRepositories(databaseType) {
+    switch (databaseType) {
+      case 'mysql':
+        return {
+          customersRepository: new MysqlCustomersRepository(),
+          employeesRepository: new MysqlEmployeesRepository(),
+          ordersRepository: new MysqlOrdersRepository(),
+          productsRepository: new MysqlProductsRepository(),
+          suppliersRepository: new MysqlSuppliersRepository(),
+          purchaseOrdersRepository: new MysqlPurchaseOrdersRepository(),
+          // other repositories...
+        };
+      case 'mongodb':
+        return {
+          customersRepository: new MongodbCustomersRepository(),
+          employeesRepository: null,
+          ordersRepository: null,
+          productsRepository: null,
+          suppliersRepository: null,
+          purchaseOrdersRepository: null,
+          // other repositories...
+        };
+      case 'firebase':
+        return {
+          customersRepository: new FirebaseCustomersRepository(),
+          employeesRepository: null,
+          ordersRepository: null,
+          productsRepository: null,
+          suppliersRepository: null,
+          purchaseOrdersRepository: null,
+          // other repositories...
+        };
+      case 'supabase':
+        return {
+          customersRepository: new SupabaseCustomersRepository(),
+          employeesRepository: null,
+          ordersRepository: null,
+          productsRepository: null,
+          suppliersRepository: null,
+          purchaseOrdersRepository: null,
+          // other repositories...
+        };
+      default:
+        throw new Error(`Database type ${databaseType} not supported`);
+    }
+  }
+}
+
+
+=== 3. src/middleware/databaseSelector.js ===
+
+import { RepositoryFactory } from '../repositories/repository.factory';
+
+export const databaseSelector = (req) => {
+  const dbType = req.headers.get('x-database') || 'mysql';
+  return RepositoryFactory.getRepositories(dbType);
+};
+
+
+=== 4. src/utils/response.js ===
+
+import { NextResponse } from 'next/server';
+
+export const generateResponse = (
+  statusCode,
+  success,
+  message,
+  data = null,
+  errors = null
+) => {
+  const response = {
+    statusCode,
+    success,
+    message,
+    data,
+    ...(errors && { errors }),
+  };
+
+  return NextResponse.json(response, { status: statusCode });
+};
+
+
+=== 5. Archivos en src/repositories/mysql/ ===
+
+--- src\repositories\mysql\customers.repository.js ---
+
+import { getMysqlConnection } from '../../database/mysql.connection';
+
+export default class MysqlCustomersRepository {
+  async findAll() {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM customers');
+    return rows;
+  }
+
+  async findById(id) {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM customers WHERE id = ?', [id]);
+    return rows[0];
+  }
+
+  async create(data) {
+    const connection = await getMysqlConnection();
+    const [result] = await connection.execute(
+      'INSERT INTO customers (company, last_name, first_name, email_address, job_title, business_phone, home_phone, mobile_phone, fax_number, address, city, state_province, zip_postal_code, country_region, web_page, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [data.company, data.last_name, data.first_name, data.email_address, data.job_title, data.business_phone, data.home_phone, data.mobile_phone, data.fax_number, data.address, data.city, data.state_province, data.zip_postal_code, data.country_region, data.web_page, data.notes]
+    );
+    return { id: result.insertId, ...data };
+  }
+
+  async update(id, data) {
+    const connection = await getMysqlConnection();
+    await connection.execute(
+      'UPDATE customers SET company = ?, last_name = ?, first_name = ?, email_address = ?, job_title = ?, business_phone = ?, home_phone = ?, mobile_phone = ?, fax_number = ?, address = ?, city = ?, state_province = ?, zip_postal_code = ?, country_region = ?, web_page = ?, notes = ? WHERE id = ?',
+      [data.company, data.last_name, data.first_name, data.email_address, data.job_title, data.business_phone, data.home_phone, data.mobile_phone, data.fax_number, data.address, data.city, data.state_province, data.zip_postal_code, data.country_region, data.web_page, data.notes, id]
+    );
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const connection = await getMysqlConnection();
+    await connection.execute('DELETE FROM customers WHERE id = ?', [id]);
+    return true;
+  }
+}
+
+
+--- src\repositories\mysql\employees.repository.js ---
+
+import { getMysqlConnection } from '../../database/mysql.connection';
+
+export default class MysqlEmployeesRepository {
+  async findAll() {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM employees');
+    return rows;
+  }
+
+  async findById(id) {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM employees WHERE id = ?', [id]);
+    return rows[0];
+  }
+
+  async create(data) {
+    const connection = await getMysqlConnection();
+    const [result] = await connection.execute(
+      'INSERT INTO employees (company, last_name, first_name, email_address, job_title, business_phone, home_phone, mobile_phone, fax_number, address, city, state_province, zip_postal_code, country_region, web_page, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [data.company, data.last_name, data.first_name, data.email_address, data.job_title, data.business_phone, data.home_phone, data.mobile_phone, data.fax_number, data.address, data.city, data.state_province, data.zip_postal_code, data.country_region, data.web_page, data.notes]
+    );
+    return { id: result.insertId, ...data };
+  }
+
+  async update(id, data) {
+    const connection = await getMysqlConnection();
+    await connection.execute(
+      'UPDATE employees SET company = ?, last_name = ?, first_name = ?, email_address = ?, job_title = ?, business_phone = ?, home_phone = ?, mobile_phone = ?, fax_number = ?, address = ?, city = ?, state_province = ?, zip_postal_code = ?, country_region = ?, web_page = ?, notes = ? WHERE id = ?',
+      [data.company, data.last_name, data.first_name, data.email_address, data.job_title, data.business_phone, data.home_phone, data.mobile_phone, data.fax_number, data.address, data.city, data.state_province, data.zip_postal_code, data.country_region, data.web_page, data.notes, id]
+    );
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const connection = await getMysqlConnection();
+    await connection.execute('DELETE FROM employees WHERE id = ?', [id]);
+    return true;
+  }
+}
+
+
+--- src\repositories\mysql\orders.repository.js ---
+
+import { getMysqlConnection } from '../../database/mysql.connection';
+
+export default class MysqlOrdersRepository {
+  async findAll() {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM orders');
+    return rows;
+  }
+
+  async findById(id) {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM orders WHERE id = ?', [id]);
+    return rows[0];
+  }
+
+  async create(data) {
+    const connection = await getMysqlConnection();
+    const [result] = await connection.execute(
+      'INSERT INTO orders (employee_id, customer_id, order_date, ship_name, ship_address, ship_city) VALUES (?, ?, ?, ?, ?, ?)',
+      [data.employee_id, data.customer_id, data.order_date, data.ship_name, data.ship_address, data.ship_city]
+    );
+    return { id: result.insertId, ...data };
+  }
+
+  async update(id, data) {
+    const connection = await getMysqlConnection();
+    await connection.execute(
+      'UPDATE orders SET ship_name = ?, ship_address = ?, ship_city = ? WHERE id = ?',
+      [data.ship_name, data.ship_address, data.ship_city, id]
+    );
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const connection = await getMysqlConnection();
+    await connection.execute('DELETE FROM orders WHERE id = ?', [id]);
+    return true;
+  }
+}
+
+
+--- src\repositories\mysql\products.repository.js ---
+
+import { getMysqlConnection } from '../../database/mysql.connection';
+
+export default class MysqlProductsRepository {
+  async findAll() {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM products');
+    return rows;
+  }
+
+  async findById(id) {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM products WHERE id = ?', [id]);
+    return rows[0];
+  }
+
+  async create(data) {
+    const connection = await getMysqlConnection();
+    const [result] = await connection.execute(
+      'INSERT INTO products (product_code, product_name, description, standard_cost, list_price, category) VALUES (?, ?, ?, ?, ?, ?)',
+      [data.product_code, data.product_name, data.description, data.standard_cost, data.list_price, data.category]
+    );
+    return { id: result.insertId, ...data };
+  }
+
+  async update(id, data) {
+    const connection = await getMysqlConnection();
+    await connection.execute(
+      'UPDATE products SET product_code = ?, product_name = ?, description = ?, standard_cost = ?, list_price = ?, category = ? WHERE id = ?',
+      [data.product_code, data.product_name, data.description, data.standard_cost, data.list_price, data.category, id]
+    );
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const connection = await getMysqlConnection();
+    await connection.execute('DELETE FROM products WHERE id = ?', [id]);
+    return true;
+  }
+}
+
+
+--- src\repositories\mysql\purchaseOrders.repository.js ---
+
+import { getMysqlConnection } from '../../database/mysql.connection';
+
+export default class MysqlPurchaseOrdersRepository {
+  async findAll() {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM purchase_orders');
+    return rows;
+  }
+
+  async findById(id) {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM purchase_orders WHERE id = ?', [id]);
+    return rows[0];
+  }
+
+  async create(data) {
+    const connection = await getMysqlConnection();
+    const [result] = await connection.execute(
+      'INSERT INTO purchase_orders (supplier_id, created_by, submitted_date, creation_date, status_id, expected_date, shipping_fee, taxes, payment_date, payment_amount, payment_method, notes, approved_by, approved_date, submitted_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [data.supplier_id, data.created_by, data.submitted_date, data.creation_date, data.status_id, data.expected_date, data.shipping_fee, data.taxes, data.payment_date, data.payment_amount, data.payment_method, data.notes, data.approved_by, data.approved_date, data.submitted_by]
+    );
+    return { id: result.insertId, ...data };
+  }
+
+  async update(id, data) {
+    const connection = await getMysqlConnection();
+    await connection.execute(
+      'UPDATE purchase_orders SET supplier_id = ?, created_by = ?, submitted_date = ?, creation_date = ?, status_id = ?, expected_date = ?, shipping_fee = ?, taxes = ?, payment_date = ?, payment_amount = ?, payment_method = ?, notes = ?, approved_by = ?, approved_date = ?, submitted_by = ? WHERE id = ?',
+      [data.supplier_id, data.created_by, data.submitted_date, data.creation_date, data.status_id, data.expected_date, data.shipping_fee, data.taxes, data.payment_date, data.payment_amount, data.payment_method, data.notes, data.approved_by, data.approved_date, data.submitted_by, id]
+    );
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const connection = await getMysqlConnection();
+    await connection.execute('DELETE FROM purchase_orders WHERE id = ?', [id]);
+    return true;
+  }
+}
+
+
+--- src\repositories\mysql\suppliers.repository.js ---
+
+import { getMysqlConnection } from '../../database/mysql.connection';
+
+export default class MysqlSuppliersRepository {
+  async findAll() {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM suppliers');
+    return rows;
+  }
+
+  async findById(id) {
+    const connection = await getMysqlConnection();
+    const [rows] = await connection.execute('SELECT * FROM suppliers WHERE id = ?', [id]);
+    return rows[0];
+  }
+
+  async create(data) {
+    const connection = await getMysqlConnection();
+    const [result] = await connection.execute(
+      'INSERT INTO suppliers (company, last_name, first_name, email_address, job_title, business_phone, home_phone, mobile_phone, fax_number, address, city, state_province, zip_postal_code, country_region, web_page, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [data.company, data.last_name, data.first_name, data.email_address, data.job_title, data.business_phone, data.home_phone, data.mobile_phone, data.fax_number, data.address, data.city, data.state_province, data.zip_postal_code, data.country_region, data.web_page, data.notes]
+    );
+    return { id: result.insertId, ...data };
+  }
+
+  async update(id, data) {
+    const connection = await getMysqlConnection();
+    await connection.execute(
+      'UPDATE suppliers SET company = ?, last_name = ?, first_name = ?, email_address = ?, job_title = ?, business_phone = ?, home_phone = ?, mobile_phone = ?, fax_number = ?, address = ?, city = ?, state_province = ?, zip_postal_code = ?, country_region = ?, web_page = ?, notes = ? WHERE id = ?',
+      [data.company, data.last_name, data.first_name, data.email_address, data.job_title, data.business_phone, data.home_phone, data.mobile_phone, data.fax_number, data.address, data.city, data.state_province, data.zip_postal_code, data.country_region, data.web_page, data.notes, id]
+    );
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const connection = await getMysqlConnection();
+    await connection.execute('DELETE FROM suppliers WHERE id = ?', [id]);
+    return true;
+  }
+}
+
+
+=== 6. Archivos en src/repositories/mongodb/ ===
+
+--- src\repositories\mongodb\customers.repository.js ---
+
+import { ObjectId } from 'mongodb';
+import { getMongodbConnection } from '../../database/mongodb.connection';
+
+export default class MongodbCustomersRepository {
+  async findAll() {
+    const db = await getMongodbConnection();
+    return await db.collection('customers').find({}).toArray();
+  }
+
+  async findById(id) {
+    const db = await getMongodbConnection();
+    return await db.collection('customers').findOne({ _id: new ObjectId(id) });
+  }
+
+  async create(data) {
+    const db = await getMongodbConnection();
+    const result = await db.collection('customers').insertOne(data);
+    return { id: result.insertedId, ...data };
+  }
+
+  async update(id, data) {
+    const db = await getMongodbConnection();
+    await db.collection('customers').updateOne({ _id: new ObjectId(id) }, { $set: data });
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const db = await getMongodbConnection();
+    await db.collection('customers').deleteOne({ _id: new ObjectId(id) });
+    return true;
+  }
+}
+
+
+=== 6. Archivos en src/repositories/firebase/ ===
+
+--- src\repositories\firebase\customers.repository.js ---
+
+import { getFirebaseConnection } from '../../database/firebase.connection';
+
+export default class FirebaseCustomersRepository {
+  constructor() {
+    this.collection = 'customers';
+  }
+
+  async findAll() {
+    const db = getFirebaseConnection();
+    const snapshot = await db.collection(this.collection).get();
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  }
+
+  async findById(id) {
+    const db = getFirebaseConnection();
+    const doc = await db.collection(this.collection).doc(id).get();
+    return doc.exists ? { id: doc.id, ...doc.data() } : null;
+  }
+
+  async create(data) {
+    const db = getFirebaseConnection();
+    const docRef = await db.collection(this.collection).add(data);
+    return { id: docRef.id, ...data };
+  }
+
+  async update(id, data) {
+    const db = getFirebaseConnection();
+    await db.collection(this.collection).doc(id).update(data);
+    return { id, ...data };
+  }
+
+  async delete(id) {
+    const db = getFirebaseConnection();
+    await db.collection(this.collection).doc(id).delete();
+    return true;
+  }
+}
+
+
+=== 6. Archivos en src/repositories/supabase/ ===
+
+--- src\repositories\supabase\customers.repository.js ---
+
+import { getSupabaseConnection } from '../../database/supabase.connection';
+
+export default class SupabaseCustomersRepository {
+  async findAll() {
+    const supabase = getSupabaseConnection();
+    const { data, error } = await supabase.from('customers').select('*');
+    if (error) throw error;
+    return data;
+  }
+
+  async findById(id) {
+    const supabase = getSupabaseConnection();
+    const { data, error } = await supabase.from('customers').select('*').eq('id', id).single();
+    if (error) throw error;
+    return data;
+  }
+
+  async create(data) {
+    const supabase = getSupabaseConnection();
+    const { data: insertedData, error } = await supabase.from('customers').insert([data]).select();
+    if (error) throw error;
+    return insertedData[0];
+  }
+
+  async update(id, data) {
+    const supabase = getSupabaseConnection();
+    const { data: updatedData, error } = await supabase.from('customers').update(data).eq('id', id).select();
+    if (error) throw error;
+    return updatedData[0];
+  }
+
+  async delete(id) {
+    const supabase = getSupabaseConnection();
+    const { error } = await supabase.from('customers').delete().eq('id', id);
+    if (error) throw error;
+    return true;
+  }
+}
+
+
+=== 7. Archivos en src/controllers/ ===
+
+--- src\controllers\customers.controller.js ---
+
+import CustomersService from '../services/customers.service';
+import { generateResponse } from '../utils/response';
+
+export default class CustomersController {
+  constructor(repositories) {
+    this.service = new CustomersService(repositories.customersRepository);
+  }
+
+  async getAll() {
+    try {
+      const customers = await this.service.getAllCustomers();
+      return generateResponse(200, true, 'Customers retrieved successfully', customers);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving customers', null, error.message);
+    }
+  }
+
+  async getById(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Customer ID is required');
+      const customer = await this.service.getCustomerById(id);
+      if (!customer) return generateResponse(404, false, 'Customer not found');
+      return generateResponse(200, true, 'Customer retrieved successfully', customer);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving customer', null, error.message);
+    }
+  }
+
+  async create(data) {
+    try {
+      if (!data || Object.keys(data).length === 0) {
+        return generateResponse(400, false, 'Customer data is required');
+      }
+      const customer = await this.service.createCustomer(data);
+      return generateResponse(201, true, 'Customer created successfully', customer);
+    } catch (error) {
+      return generateResponse(500, false, 'Error creating customer', null, error.message);
+    }
+  }
+
+  async update(id, data) {
+    try {
+      if (!id) return generateResponse(400, false, 'Customer ID is required');
+      const customer = await this.service.updateCustomer(id, data);
+      return generateResponse(200, true, 'Customer updated successfully', customer);
+    } catch (error) {
+      return generateResponse(500, false, 'Error updating customer', null, error.message);
+    }
+  }
+
+  async delete(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Customer ID is required');
+      await this.service.deleteCustomer(id);
+      return generateResponse(200, true, 'Customer deleted successfully');
+    } catch (error) {
+      return generateResponse(500, false, 'Error deleting customer', null, error.message);
+    }
+  }
+}
+
+
+--- src\controllers\employees.controller.js ---
+
+import EmployeesService from '../services/employees.service';
+import { generateResponse } from '../utils/response';
+
+export default class EmployeesController {
+  constructor(repositories) {
+    this.service = new EmployeesService(repositories.employeesRepository);
+  }
+
+  async getAll() {
+    try {
+      const employees = await this.service.getAllEmployees();
+      return generateResponse(200, true, 'Employees retrieved successfully', employees);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving employees', null, error.message);
+    }
+  }
+
+  async getById(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Employee ID is required');
+      const employee = await this.service.getEmployeeById(id);
+      if (!employee) return generateResponse(404, false, 'Employee not found');
+      return generateResponse(200, true, 'Employee retrieved successfully', employee);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving employee', null, error.message);
+    }
+  }
+
+  async create(data) {
+    try {
+      if (!data) return generateResponse(400, false, 'Employee data is required');
+      const employee = await this.service.createEmployee(data);
+      return generateResponse(201, true, 'Employee created successfully', employee);
+    } catch (error) {
+      return generateResponse(500, false, 'Error creating employee', null, error.message);
+    }
+  }
+
+  async update(id, data) {
+    try {
+      if (!id) return generateResponse(400, false, 'Employee ID is required');
+      const employee = await this.service.updateEmployee(id, data);
+      return generateResponse(200, true, 'Employee updated successfully', employee);
+    } catch (error) {
+      return generateResponse(500, false, 'Error updating employee', null, error.message);
+    }
+  }
+
+  async delete(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Employee ID is required');
+      await this.service.deleteEmployee(id);
+      return generateResponse(200, true, 'Employee deleted successfully');
+    } catch (error) {
+      return generateResponse(500, false, 'Error deleting employee', null, error.message);
+    }
+  }
+}
+
+
+--- src\controllers\orders.controller.js ---
+
+import OrdersService from '../services/orders.service';
+import { generateResponse } from '../utils/response';
+
+export default class OrdersController {
+  constructor(repositories) {
+    this.service = new OrdersService(repositories.ordersRepository);
+  }
+
+  async getAll() {
+    try {
+      const orders = await this.service.getAllOrders();
+      return generateResponse(200, true, 'Orders retrieved successfully', orders);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving orders', null, error.message);
+    }
+  }
+
+  async getById(id) {
+    try {
+      const order = await this.service.getOrderById(id);
+      if (!order) return generateResponse(404, false, 'Order not found');
+      return generateResponse(200, true, 'Order retrieved successfully', order);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving order', null, error.message);
+    }
+  }
+
+  async create(data) {
+    try {
+      const order = await this.service.createOrder(data);
+      return generateResponse(201, true, 'Order created successfully', order);
+    } catch (error) {
+      return generateResponse(500, false, 'Error creating order', null, error.message);
+    }
+  }
+
+  async update(id, data) {
+    try {
+      const order = await this.service.updateOrder(id, data);
+      return generateResponse(200, true, 'Order updated successfully', order);
+    } catch (error) {
+      return generateResponse(500, false, 'Error updating order', null, error.message);
+    }
+  }
+
+  async delete(id) {
+    try {
+      await this.service.deleteOrder(id);
+      return generateResponse(200, true, 'Order deleted successfully');
+    } catch (error) {
+      return generateResponse(500, false, 'Error deleting order', null, error.message);
+    }
+  }
+}
+
+
+--- src\controllers\products.controller.js ---
+
+import ProductsService from '../services/products.service';
+import { generateResponse } from '../utils/response';
+
+export default class ProductsController {
+  constructor(repositories) {
+    this.service = new ProductsService(repositories.productsRepository);
+  }
+
+  async getAll() {
+    try {
+      const products = await this.service.getAllProducts();
+      return generateResponse(200, true, 'Products retrieved successfully', products);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving products', null, error.message);
+    }
+  }
+
+  async getById(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Product ID is required');
+      const product = await this.service.getProductById(id);
+      if (!product) return generateResponse(404, false, 'Product not found');
+      return generateResponse(200, true, 'Product retrieved successfully', product);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving product', null, error.message);
+    }
+  }
+
+  async create(data) {
+    try {
+      if (!data) return generateResponse(400, false, 'Product data is required');
+      const product = await this.service.createProduct(data);
+      return generateResponse(201, true, 'Product created successfully', product);
+    } catch (error) {
+      return generateResponse(500, false, 'Error creating product', null, error.message);
+    }
+  }
+
+  async update(id, data) {
+    try {
+      if (!id) return generateResponse(400, false, 'Product ID is required');
+      const product = await this.service.updateProduct(id, data);
+      return generateResponse(200, true, 'Product updated successfully', product);
+    } catch (error) {
+      return generateResponse(500, false, 'Error updating product', null, error.message);
+    }
+  }
+
+  async delete(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Product ID is required');
+      await this.service.deleteProduct(id);
+      return generateResponse(200, true, 'Product deleted successfully');
+    } catch (error) {
+      return generateResponse(500, false, 'Error deleting product', null, error.message);
+    }
+  }
+}
+
+
+--- src\controllers\purchaseOrders.controller.js ---
+
+import PurchaseOrdersService from '../services/purchaseOrders.service';
+import { generateResponse } from '../utils/response';
+
+export default class PurchaseOrdersController {
+  constructor(repositories) {
+    this.service = new PurchaseOrdersService(repositories.purchaseOrdersRepository);
+  }
+
+  async getAll() {
+    try {
+      const purchaseOrders = await this.service.getAllPurchaseOrders();
+      return generateResponse(200, true, 'Purchase Orders retrieved successfully', purchaseOrders);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving purchase orders', null, error.message);
+    }
+  }
+
+  async getById(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Purchase Order ID is required');
+      const purchaseOrder = await this.service.getPurchaseOrderById(id);
+      if (!purchaseOrder) return generateResponse(404, false, 'Purchase Order not found');
+      return generateResponse(200, true, 'Purchase Order retrieved successfully', purchaseOrder);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving purchase order', null, error.message);
+    }
+  }
+
+  async create(data) {
+    try {
+      if (!data) return generateResponse(400, false, 'Purchase Order data is required');
+      const purchaseOrder = await this.service.createPurchaseOrder(data);
+      return generateResponse(201, true, 'Purchase Order created successfully', purchaseOrder);
+    } catch (error) {
+      return generateResponse(500, false, 'Error creating purchase order', null, error.message);
+    }
+  }
+
+  async update(id, data) {
+    try {
+      if (!id) return generateResponse(400, false, 'Purchase Order ID is required');
+      const purchaseOrder = await this.service.updatePurchaseOrder(id, data);
+      return generateResponse(200, true, 'Purchase Order updated successfully', purchaseOrder);
+    } catch (error) {
+      return generateResponse(500, false, 'Error updating purchase order', null, error.message);
+    }
+  }
+
+  async delete(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Purchase Order ID is required');
+      await this.service.deletePurchaseOrder(id);
+      return generateResponse(200, true, 'Purchase Order deleted successfully');
+    } catch (error) {
+      return generateResponse(500, false, 'Error deleting purchase order', null, error.message);
+    }
+  }
+}
+
+
+--- src\controllers\suppliers.controller.js ---
+
+import SuppliersService from '../services/suppliers.service';
+import { generateResponse } from '../utils/response';
+
+export default class SuppliersController {
+  constructor(repositories) {
+    this.service = new SuppliersService(repositories.suppliersRepository);
+  }
+
+  async getAll() {
+    try {
+      const suppliers = await this.service.getAllSuppliers();
+      return generateResponse(200, true, 'Suppliers retrieved successfully', suppliers);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving suppliers', null, error.message);
+    }
+  }
+
+  async getById(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Supplier ID is required');
+      const supplier = await this.service.getSupplierById(id);
+      if (!supplier) return generateResponse(404, false, 'Supplier not found');
+      return generateResponse(200, true, 'Supplier retrieved successfully', supplier);
+    } catch (error) {
+      return generateResponse(500, false, 'Error retrieving supplier', null, error.message);
+    }
+  }
+
+  async create(data) {
+    try {
+      if (!data) return generateResponse(400, false, 'Supplier data is required');
+      const supplier = await this.service.createSupplier(data);
+      return generateResponse(201, true, 'Supplier created successfully', supplier);
+    } catch (error) {
+      return generateResponse(500, false, 'Error creating supplier', null, error.message);
+    }
+  }
+
+  async update(id, data) {
+    try {
+      if (!id) return generateResponse(400, false, 'Supplier ID is required');
+      const supplier = await this.service.updateSupplier(id, data);
+      return generateResponse(200, true, 'Supplier updated successfully', supplier);
+    } catch (error) {
+      return generateResponse(500, false, 'Error updating supplier', null, error.message);
+    }
+  }
+
+  async delete(id) {
+    try {
+      if (!id) return generateResponse(400, false, 'Supplier ID is required');
+      await this.service.deleteSupplier(id);
+      return generateResponse(200, true, 'Supplier deleted successfully');
+    } catch (error) {
+      return generateResponse(500, false, 'Error deleting supplier', null, error.message);
+    }
+  }
+}
+
+
+=== 8. Archivos en src/services/ ===
+
+--- src\services\customers.service.js ---
+
+export default class CustomersService {
+  constructor(customersRepository) {
+    this.customersRepository = customersRepository;
+  }
+
+  async getAllCustomers() {
+    return await this.customersRepository.findAll();
+  }
+
+  async getCustomerById(id) {
+    return await this.customersRepository.findById(id);
+  }
+
+  async createCustomer(data) {
+    // Business logic could go here
+    return await this.customersRepository.create(data);
+  }
+
+  async updateCustomer(id, data) {
+    return await this.customersRepository.update(id, data);
+  }
+
+  async deleteCustomer(id) {
+    return await this.customersRepository.delete(id);
+  }
+}
+
+
+--- src\services\employees.service.js ---
+
+export default class EmployeesService {
+  constructor(employeesRepository) {
+    this.employeesRepository = employeesRepository;
+  }
+
+  async getAllEmployees() {
+    return await this.employeesRepository.findAll();
+  }
+
+  async getEmployeeById(id) {
+    return await this.employeesRepository.findById(id);
+  }
+
+  async createEmployee(data) {
+    return await this.employeesRepository.create(data);
+  }
+
+  async updateEmployee(id, data) {
+    return await this.employeesRepository.update(id, data);
+  }
+
+  async deleteEmployee(id) {
+    return await this.employeesRepository.delete(id);
+  }
+}
+
+
+--- src\services\orders.service.js ---
+
+export default class OrdersService {
+  constructor(ordersRepository) {
+    this.ordersRepository = ordersRepository;
+  }
+
+  async getAllOrders() {
+    return await this.ordersRepository.findAll();
+  }
+
+  async getOrderById(id) {
+    return await this.ordersRepository.findById(id);
+  }
+
+  async createOrder(data) {
+    return await this.ordersRepository.create(data);
+  }
+
+  async updateOrder(id, data) {
+    return await this.ordersRepository.update(id, data);
+  }
+
+  async deleteOrder(id) {
+    return await this.ordersRepository.delete(id);
+  }
+}
+
+
+--- src\services\products.service.js ---
+
+export default class ProductsService {
+  constructor(productsRepository) {
+    this.productsRepository = productsRepository;
+  }
+
+  async getAllProducts() {
+    return await this.productsRepository.findAll();
+  }
+
+  async getProductById(id) {
+    return await this.productsRepository.findById(id);
+  }
+
+  async createProduct(data) {
+    return await this.productsRepository.create(data);
+  }
+
+  async updateProduct(id, data) {
+    return await this.productsRepository.update(id, data);
+  }
+
+  async deleteProduct(id) {
+    return await this.productsRepository.delete(id);
+  }
+}
+
+
+--- src\services\purchaseOrders.service.js ---
+
+export default class PurchaseOrdersService {
+  constructor(purchaseOrdersRepository) {
+    this.purchaseOrdersRepository = purchaseOrdersRepository;
+  }
+
+  async getAllPurchaseOrders() {
+    return await this.purchaseOrdersRepository.findAll();
+  }
+
+  async getPurchaseOrderById(id) {
+    return await this.purchaseOrdersRepository.findById(id);
+  }
+
+  async createPurchaseOrder(data) {
+    return await this.purchaseOrdersRepository.create(data);
+  }
+
+  async updatePurchaseOrder(id, data) {
+    return await this.purchaseOrdersRepository.update(id, data);
+  }
+
+  async deletePurchaseOrder(id) {
+    return await this.purchaseOrdersRepository.delete(id);
+  }
+}
+
+
+--- src\services\suppliers.service.js ---
+
+export default class SuppliersService {
+  constructor(suppliersRepository) {
+    this.suppliersRepository = suppliersRepository;
+  }
+
+  async getAllSuppliers() {
+    return await this.suppliersRepository.findAll();
+  }
+
+  async getSupplierById(id) {
+    return await this.suppliersRepository.findById(id);
+  }
+
+  async createSupplier(data) {
+    return await this.suppliersRepository.create(data);
+  }
+
+  async updateSupplier(id, data) {
+    return await this.suppliersRepository.update(id, data);
+  }
+
+  async deleteSupplier(id) {
+    return await this.suppliersRepository.delete(id);
+  }
+}
+
+
+=== 9. Route handlers en app/api/ ===
+
+--- app\api\customers\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import CustomersController from '@/controllers/customers.controller';
+
+export async function GET(req) {
+  const repositories = databaseSelector(req);
+  const controller = new CustomersController(repositories);
+  return await controller.getAll();
+}
+
+export async function POST(req) {
+  const repositories = databaseSelector(req);
+  const controller = new CustomersController(repositories);
+  const data = await req.json();
+  return await controller.create(data);
+}
+
+
+--- app\api\customers\[id]\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import CustomersController from '@/controllers/customers.controller';
+
+export async function GET(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new CustomersController(repositories);
+  const { id } = await params;
+  return await controller.getById(id);
+}
+
+export async function PUT(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new CustomersController(repositories);
+  const { id } = await params;
+  const data = await req.json();
+  return await controller.update(id, data);
+}
+
+export async function DELETE(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new CustomersController(repositories);
+  const { id } = await params;
+  return await controller.delete(id);
+}
+
+
+--- app\api\employees\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import EmployeesController from '@/controllers/employees.controller';
+
+export async function GET(req) {
+  const repositories = databaseSelector(req);
+  const controller = new EmployeesController(repositories);
+  return await controller.getAll();
+}
+
+export async function POST(req) {
+  const repositories = databaseSelector(req);
+  const controller = new EmployeesController(repositories);
+  const data = await req.json();
+  return await controller.create(data);
+}
+
+
+--- app\api\employees\[id]\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import EmployeesController from '@/controllers/employees.controller';
+
+export async function GET(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new EmployeesController(repositories);
+  const { id } = await params;
+  return await controller.getById(id);
+}
+
+export async function PUT(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new EmployeesController(repositories);
+  const { id } = await params;
+  const data = await req.json();
+  return await controller.update(id, data);
+}
+
+export async function DELETE(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new EmployeesController(repositories);
+  const { id } = await params;
+  return await controller.delete(id);
+}
+
+
+--- app\api\orders\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import OrdersController from '@/controllers/orders.controller';
+
+export async function GET(req) {
+  const repositories = databaseSelector(req);
+  const controller = new OrdersController(repositories);
+  return await controller.getAll();
+}
+
+export async function POST(req) {
+  const repositories = databaseSelector(req);
+  const controller = new OrdersController(repositories);
+  const data = await req.json();
+  return await controller.create(data);
+}
+
+
+--- app\api\orders\[id]\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import OrdersController from '@/controllers/orders.controller';
+
+export async function GET(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new OrdersController(repositories);
+  const { id } = await params;
+  return await controller.getById(id);
+}
+
+export async function PUT(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new OrdersController(repositories);
+  const { id } = await params;
+  const data = await req.json();
+  return await controller.update(id, data);
+}
+
+export async function DELETE(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new OrdersController(repositories);
+  const { id } = await params;
+  return await controller.delete(id);
+}
+
+
+--- app\api\products\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import ProductsController from '@/controllers/products.controller';
+
+export async function GET(req) {
+  const repositories = databaseSelector(req);
+  const controller = new ProductsController(repositories);
+  return await controller.getAll();
+}
+
+export async function POST(req) {
+  const repositories = databaseSelector(req);
+  const controller = new ProductsController(repositories);
+  const data = await req.json();
+  return await controller.create(data);
+}
+
+
+--- app\api\products\[id]\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import ProductsController from '@/controllers/products.controller';
+
+export async function GET(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new ProductsController(repositories);
+  const { id } = await params;
+  return await controller.getById(id);
+}
+
+export async function PUT(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new ProductsController(repositories);
+  const { id } = await params;
+  const data = await req.json();
+  return await controller.update(id, data);
+}
+
+export async function DELETE(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new ProductsController(repositories);
+  const { id } = await params;
+  return await controller.delete(id);
+}
+
+
+--- app\api\purchase-orders\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import PurchaseOrdersController from '@/controllers/purchaseOrders.controller';
+
+export async function GET(req) {
+  const repositories = databaseSelector(req);
+  const controller = new PurchaseOrdersController(repositories);
+  return await controller.getAll();
+}
+
+export async function POST(req) {
+  const repositories = databaseSelector(req);
+  const controller = new PurchaseOrdersController(repositories);
+  const data = await req.json();
+  return await controller.create(data);
+}
+
+
+--- app\api\purchase-orders\[id]\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import PurchaseOrdersController from '@/controllers/purchaseOrders.controller';
+
+export async function GET(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new PurchaseOrdersController(repositories);
+  const { id } = await params;
+  return await controller.getById(id);
+}
+
+export async function PUT(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new PurchaseOrdersController(repositories);
+  const { id } = await params;
+  const data = await req.json();
+  return await controller.update(id, data);
+}
+
+export async function DELETE(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new PurchaseOrdersController(repositories);
+  const { id } = await params;
+  return await controller.delete(id);
+}
+
+
+--- app\api\suppliers\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import SuppliersController from '@/controllers/suppliers.controller';
+
+export async function GET(req) {
+  const repositories = databaseSelector(req);
+  const controller = new SuppliersController(repositories);
+  return await controller.getAll();
+}
+
+export async function POST(req) {
+  const repositories = databaseSelector(req);
+  const controller = new SuppliersController(repositories);
+  const data = await req.json();
+  return await controller.create(data);
+}
+
+
+--- app\api\suppliers\[id]\route.js ---
+
+import { databaseSelector } from '@/middleware/databaseSelector';
+import SuppliersController from '@/controllers/suppliers.controller';
+
+export async function GET(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new SuppliersController(repositories);
+  const { id } = await params;
+  return await controller.getById(id);
+}
+
+export async function PUT(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new SuppliersController(repositories);
+  const { id } = await params;
+  const data = await req.json();
+  return await controller.update(id, data);
+}
+
+export async function DELETE(req, { params }) {
+  const repositories = databaseSelector(req);
+  const controller = new SuppliersController(repositories);
+  const { id } = await params;
+  return await controller.delete(id);
+}
+
+
+=== 10. Schema MySQL ===
+
+[No se encontro CREATE TABLE para customers]
+
+[No se encontro CREATE TABLE para employees]
+
+[No se encontro CREATE TABLE para orders]
+
+[No se encontro CREATE TABLE para products]
+
+[No se encontro CREATE TABLE para suppliers]
+
+[No se encontro CREATE TABLE para purchase_orders]
+
+=== 11. package.json ===
+
+{
+  "name": "crud-bds",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.48.1",
+    "dotenv": "^16.4.7",
+    "firebase-admin": "^13.1.0",
+    "mongodb": "^6.13.1",
+    "mysql2": "^3.12.0",
+    "next": "^15.1.7",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
+
+
+=== 12. Archivos de conexion a base de datos en src/database/ ===
+
+--- src\database\firebase.connection.js ---
+
+import admin from 'firebase-admin';
+import { databaseConfig } from '../config/database.config';
+
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert(databaseConfig.firebase),
+  });
+}
+
+const db = admin.firestore();
+
+export const getFirebaseConnection = () => {
+  return db;
+};
+
+
+--- src\database\mongodb.connection.js ---
+
+import { MongoClient } from 'mongodb';
+import { databaseConfig } from '../config/database.config';
+
+let client;
+let db;
+
+export const getMongodbConnection = async () => {
+  if (!client) {
+    client = new MongoClient(databaseConfig.mongodb.uri);
+    await client.connect();
+    db = client.db();
+  }
+  return db;
+};
+
+
+--- src\database\mysql.connection.js ---
+
+import mysql from 'mysql2/promise';
+import { databaseConfig } from '../config/database.config';
+
+let connection;
+
+export const getMysqlConnection = async () => {
+  if (!connection) {
+    connection = await mysql.createConnection(databaseConfig.mysql);
+  }
+  return connection;
+};
+
+
+--- src\database\supabase.connection.js ---
+
+import { createClient } from '@supabase/supabase-js';
+import { databaseConfig } from '../config/database.config';
+
+const supabase = createClient(databaseConfig.supabase.url, databaseConfig.supabase.key);
+
+export const getSupabaseConnection = () => {
+  return supabase;
+};
+
+

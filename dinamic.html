@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+  <style></style>
+  <body>
+      <h1>Lista de Usuarios</h1>
+      <ul id="lista-usuarios"></ul>
+      <p id="danger"></p>
+      <h3>Filtrar Usuarios</h3>
+      <input
+        class="input-filter"
+        type="text"
+        id="filtro"
+        placeholder="Filtrar por nombre..."
+      />
+  </body>
+  <script>
+    const usuarios = [
+      { nombre: "Juan Perez", edad: 22 },
+      { nombre: "Ana López", edad: 25 },
+      { nombre: "Carlos García", edad: 20 },
+      { nombre: "Laura Hernández", edad: 23 },
+      { nombre: "Pedro Martínez", edad: 24 },
+    ];
+    const listaUsuarios = document.getElementById("lista-usuarios");
+    usuarios.forEach((usuario) => {
+      const li = document.createElement("li");
+      li.textContent = `${usuario.nombre} - ${usuario.edad} años`;
+      listaUsuarios.appendChild(li);
+    });
+
+    const inputFiltro = document.getElementById("filtro");
+
+    inputFiltro.addEventListener("input", (event) => {
+      const filtro = event.target.value.toLowerCase();
+      const usuariosFiltrados = usuarios.filter((usuario) => {
+        return (
+          usuario.nombre.toLowerCase().includes(filtro) ||
+          usuario.edad.toString().includes(filtro)
+        );
+      });
+      listaUsuarios.innerHTML = "";
+      if (usuariosFiltrados.length === 0) {
+        const danger = document.getElementById("danger");
+        danger.textContent =
+          "No se encontraron usuarios que coincidan con el filtro.";
+        return;
+      } else {
+        const danger = document.getElementById("danger");
+        danger.textContent = `${usuariosFiltrados.length} usuario(s) encontrado(s).`;
+      }
+      usuariosFiltrados.forEach((usuario) => {
+        const li = document.createElement("li");
+        li.textContent = `${usuario.nombre} - ${usuario.edad} años`;
+        listaUsuarios.appendChild(li);
+      });
+    });
+  </script>
+</html>
